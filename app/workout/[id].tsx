@@ -1,0 +1,256 @@
+import React, { useEffect, useState } from 'react';
+import { ScrollView, View, Text, SafeAreaView, TouchableOpacity, Alert } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useTheme } from '../../src/core/hooks/useTheme';
+import { useSettingsStore } from '../../src/core/store';
+import { WorkoutSession, WorkoutExercise } from '../../src/features/workout/types/workout.types';
+import { WorkoutRepository } from '../../src/core/database/repositories/WorkoutRepository';
+import { ExerciseRepository } from '../../src/core/database/repositories/ExerciseRepository';
+import { SetRepository } from '../../src/core/database/repositories/SetRepository';
+import { formatWorkoutDuration } from '../../src/core/utils/formatters';
+import { format } from 'date-fns';
+
+const workoutRepo = new WorkoutRepository();
+const exerciseRepo = new ExerciseRepository();
+const setRepo = new SetRepository();
+
+const TYPE_COLORS: Record<string, string> = {
+  push: '#39E87A', pull: '#4ECDC4', legs: '#A78BFA',
+  upper: '#FFD60A', lower: '#FF6B35', full_body: '#FF4757',
+  cardio: '#4ECDC4', custom: '#9CA3AF',
+};
+
+export default function WorkoutDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { colors, typography, spacing } = useTheme();
+  const weightUnit = useSettingsStore((s) => s.weightUnit);
+  const router = useRouter();
+  const [session, setSession] = useState<WorkoutSession | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    if (!id) return;
+    const workoutId = parseInt(id, 10);
+    const loaded = workoutRepo.findById(workoutId);
+    if (!loaded) { setIsLoading(false); return; }
+
+    const workoutExercises = exerciseRepo.findWorkoutExercisesByWorkout(workoutId);
+    const fullExercises: WorkoutExercise[] = workoutExercises.map((we) => ({
+      ...we,
+      sets: setRepo.findByWorkoutExercise(we.id),
+      exercise: exerciseRepo.findById(we.exerciseId) ?? undefined,
+    }));
+
+    setSession({ ...loaded, exercises: fullExercises });
+    setIsLoading(false);
+  }, [id]);
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+        <View style={{ padding: spacing[5], gap: spacing[3] }}>
+          {[1, 2, 3].map((i) => (
+            <View key={i} style={{ height: 100, borderRadius: 14, backgroundColor: colors.surface }} />
+          ))}
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!session) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+        <View style={{ padding: spacing[5] }}>
+          <TouchableOpacity onPress={() => router.back()}>
+            <Text style={[typography.bodyMedium, { color: colors.primary }]}>← Back</Text>
+          </TouchableOpacity>
+          <Text style={[typography.bodyMedium, { color: colors.textTertiary, marginTop: spacing[8], textAlign: 'center' }]}>
+            Workout not found.
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const typeColor = TYPE_COLORS[session.type] ?? colors.primary;
+  const typeLabel = session.type.charAt(0).toUpperCase() + session.type.slice(1).replace('_', ' ');
+  const completedSets = session.exercises.reduce((s, we) => s + we.sets.filter((st) => st.isComplete).length, 0);
+  const totalVolume = session.exercises.reduce((s, we) =>
+    s + we.sets.filter((st) => st.isComplete).reduce((ss, st) => ss + ((st.weight ?? 0) * (st.reps ?? 0)), 0), 0);
+
+  const handleDelete = () => {
+    Alert.alert(
+      'Delete Workout',
+      'This workout will be permanently deleted.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete', style: 'destructive',
+          onPress: () => {
+            workoutRepo.delete(session!.id);
+            router.back();
+          },
+        },
+      ]
+    );
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+        {/* Header */}
+        <View style={{ paddingHorizontal: spacing[5], paddingTop: spacing[4], paddingBottom: spacing[3] }}>
+          <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: spacing[3] }}>
+            <Text style={[typography.bodyMedium, { color: colors.primary }]}>← Back</Text>
+          </TouchableOpacity>
+          <Text style={[typography.displaySmall, { color: colors.textPrimary, fontWeight: '700', marginBottom: 4 }]}>
+            {session.name}
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], flexWrap: 'wrap' }}>
+            <Text style={[typography.caption, { color: typeColor, fontWeight: '600' }]}>{typeLabel}</Text>
+            <Text style={[typography.caption, { color: colors.textTertiary }]}>
+              {format(new Date(session.startedAt), 'MMM d, yyyy')}
+            </Text>
+            {session.durationSeconds != null && session.durationSeconds > 0 && (
+              <Text style={[typography.caption, { color: colors.textTertiary }]}>
+                {formatWorkoutDuration(session.durationSeconds)}
+              </Text>
+            )}
+          </View>
+        </View>
+
+        {/* Stats strip */}
+        <View style={{
+          marginHorizontal: spacing[5], marginBottom: spacing[4],
+          flexDirection: 'row',
+          backgroundColor: colors.surface, borderRadius: 14,
+          borderWidth: 1, borderColor: colors.border,
+        }}>
+          {[
+            { value: String(session.exercises.length), label: 'Exercises' },
+            { value: String(completedSets), label: 'Sets' },
+            { value: totalVolume > 0 ? `${Math.round(totalVolume).toLocaleString()} ${weightUnit}` : '—', label: 'Volume' },
+          ].map((s, i) => (
+            <View
+              key={s.label}
+              style={{
+                flex: 1, alignItems: 'center', paddingVertical: spacing[3],
+                borderRightWidth: i < 2 ? 1 : 0, borderRightColor: colors.border,
+              }}
+            >
+              <Text style={[typography.headingSmall, { color: colors.textPrimary, fontWeight: '700' }]}>{s.value}</Text>
+              <Text style={[typography.caption, { color: colors.textTertiary }]}>{s.label}</Text>
+            </View>
+          ))}
+        </View>
+
+        {/* Notes */}
+        {session.notes ? (
+          <View style={{
+            marginHorizontal: spacing[5], marginBottom: spacing[4],
+            backgroundColor: colors.surface, borderRadius: 14,
+            borderWidth: 1, borderColor: colors.border,
+            padding: spacing[4],
+          }}>
+            <Text style={[typography.labelSmall, { color: colors.textTertiary, marginBottom: 4 }]}>NOTES</Text>
+            <Text style={[typography.bodySmall, { color: colors.textSecondary }]}>{session.notes}</Text>
+          </View>
+        ) : null}
+
+        {/* Exercise list — read-only */}
+        <View style={{ paddingHorizontal: spacing[5], gap: spacing[3] }}>
+          {session.exercises.map((we) => {
+            const name = we.exercise?.name ?? `Exercise ${we.exerciseId}`;
+            const completedCount = we.sets.filter((s) => s.isComplete).length;
+            return (
+              <View
+                key={we.id}
+                style={{
+                  backgroundColor: colors.surface, borderRadius: 14,
+                  borderWidth: 1, borderColor: colors.border,
+                  overflow: 'hidden',
+                }}
+              >
+                {/* Exercise header */}
+                <View style={{
+                  paddingHorizontal: spacing[4], paddingVertical: spacing[3],
+                  borderBottomWidth: 1, borderBottomColor: colors.border,
+                  flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+                }}>
+                  <Text style={[typography.bodyMedium, { color: colors.textPrimary, fontWeight: '600' }]}>
+                    {name}
+                  </Text>
+                  <Text style={[typography.caption, { color: colors.textTertiary }]}>
+                    {completedCount}/{we.sets.length} sets
+                  </Text>
+                </View>
+
+                {/* Set rows */}
+                <View style={{ padding: spacing[3] }}>
+                  {/* Column headers */}
+                  <View style={{ flexDirection: 'row', paddingHorizontal: spacing[2], marginBottom: spacing[1] }}>
+                    <View style={{ width: 28 }}>
+                      <Text style={[typography.labelSmall, { color: colors.textTertiary }]}>#</Text>
+                    </View>
+                    <View style={{ flex: 1, alignItems: 'center' }}>
+                      <Text style={[typography.labelSmall, { color: colors.textTertiary }]}>WEIGHT</Text>
+                    </View>
+                    <View style={{ flex: 1, alignItems: 'center' }}>
+                      <Text style={[typography.labelSmall, { color: colors.textTertiary }]}>REPS</Text>
+                    </View>
+                    <View style={{ width: 40 }} />
+                  </View>
+                  {we.sets.map((set, idx) => (
+                    <View
+                      key={set.id}
+                      style={{
+                        flexDirection: 'row', alignItems: 'center',
+                        paddingHorizontal: spacing[2], paddingVertical: spacing[1],
+                        borderRadius: 8,
+                        backgroundColor: set.isComplete ? colors.success + '12' : 'transparent',
+                        marginBottom: 2,
+                      }}
+                    >
+                      <View style={{ width: 28 }}>
+                        <Text style={[typography.caption, { color: colors.textTertiary }]}>{idx + 1}</Text>
+                      </View>
+                      <View style={{ flex: 1, alignItems: 'center' }}>
+                        <Text style={[typography.bodyMedium, { color: set.isComplete ? colors.textPrimary : colors.textTertiary }]}>
+                          {set.weight != null ? set.weight : '—'}
+                        </Text>
+                      </View>
+                      <View style={{ flex: 1, alignItems: 'center' }}>
+                        <Text style={[typography.bodyMedium, { color: set.isComplete ? colors.textPrimary : colors.textTertiary }]}>
+                          {set.reps != null ? set.reps : '—'}
+                        </Text>
+                      </View>
+                      <View style={{ width: 40, alignItems: 'center' }}>
+                        {set.isComplete && (
+                          <Text style={{ color: colors.success, fontSize: 14, fontWeight: '700' }}>✓</Text>
+                        )}
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+        {/* Delete */}
+        <TouchableOpacity
+          onPress={handleDelete}
+          style={{
+            marginHorizontal: spacing[5], marginTop: spacing[4],
+            paddingVertical: spacing[4],
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: colors.error + '50',
+            alignItems: 'center',
+          }}
+        >
+          <Text style={[typography.labelMedium, { color: colors.error }]}>Delete Workout</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
