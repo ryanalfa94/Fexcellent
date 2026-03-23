@@ -236,20 +236,38 @@ export default function WorkoutDetailScreen() {
             );
           })}
         </View>
-        {/* Delete */}
-        <TouchableOpacity
-          onPress={handleDelete}
-          style={{
-            marginHorizontal: spacing[5], marginTop: spacing[4],
-            paddingVertical: spacing[4],
-            borderRadius: 14,
-            borderWidth: 1,
-            borderColor: colors.error + '50',
-            alignItems: 'center',
-          }}
-        >
-          <Text style={[typography.labelMedium, { color: colors.error }]}>Delete Workout</Text>
-        </TouchableOpacity>
+        {/* Share + Delete */}
+        <View style={{ paddingHorizontal: spacing[5], marginTop: spacing[4], gap: spacing[3] }}>
+          <TouchableOpacity
+            onPress={() => router.push(`/modals/share-workout?id=${session.id}`)}
+            style={{
+              paddingVertical: spacing[4],
+              borderRadius: 14,
+              backgroundColor: '#39E87A',
+              alignItems: 'center',
+              flexDirection: 'row',
+              justifyContent: 'center',
+              gap: spacing[2],
+            }}
+          >
+            <Text style={{ fontSize: 16 }}>↑</Text>
+            <Text style={{ color: '#000', fontSize: 15, fontWeight: '800', letterSpacing: 0.5 }}>
+              Share Workout Card
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={handleDelete}
+            style={{
+              paddingVertical: spacing[4],
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: colors.error + '50',
+              alignItems: 'center',
+            }}
+          >
+            <Text style={[typography.labelMedium, { color: colors.error }]}>Delete Workout</Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );

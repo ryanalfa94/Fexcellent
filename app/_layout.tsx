@@ -58,6 +58,10 @@ function AppContent() {
           options={{ presentation: 'modal' }}
         />
         <Stack.Screen
+          name="modals/share-workout"
+          options={{ presentation: 'modal' }}
+        />
+        <Stack.Screen
           name="onboarding/welcome"
           options={{ animation: 'none' }}
         />

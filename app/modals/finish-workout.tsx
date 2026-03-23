@@ -210,6 +210,27 @@ export default function FinishWorkoutModal() {
           </View>
         )}
 
+        {/* Share */}
+        {stats && (
+          <TouchableOpacity
+            onPress={() => router.push(`/modals/share-workout?id=${stats.id}`)}
+            style={{
+              paddingVertical: spacing[4],
+              borderRadius: 14,
+              backgroundColor: '#39E87A',
+              alignItems: 'center',
+              flexDirection: 'row',
+              justifyContent: 'center',
+              gap: spacing[2],
+            }}
+          >
+            <Text style={{ fontSize: 18 }}>↑</Text>
+            <Text style={{ color: '#000', fontSize: 15, fontWeight: '800', letterSpacing: 0.5 }}>
+              Share Workout Card
+            </Text>
+          </TouchableOpacity>
+        )}
+
         {/* Save as Routine */}
         {stats && !showRoutineInput && (
           <TouchableOpacity
