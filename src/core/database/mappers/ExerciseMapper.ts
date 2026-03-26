@@ -15,6 +15,11 @@ export class ExerciseMapper {
       isBodyweight: row.is_bodyweight === 1,
       isCustom: row.is_custom === 1,
       createdAt: row.created_at,
+      level: (row.level ?? undefined) as Exercise['level'],
+      force: (row.force ?? undefined) as Exercise['force'],
+      instructions: row.instructions ? JSON.parse(row.instructions) : undefined,
+      secondaryMuscles: row.secondary_muscles ? JSON.parse(row.secondary_muscles) : undefined,
+      sourceId: row.source_id ?? undefined,
     };
   }
 
@@ -27,6 +32,11 @@ export class ExerciseMapper {
       is_bodyweight: exercise.isBodyweight ? 1 : 0,
       is_custom: exercise.isCustom ? 1 : 0,
       created_at: exercise.createdAt,
+      level: exercise.level ?? null,
+      force: exercise.force ?? null,
+      instructions: exercise.instructions ? JSON.stringify(exercise.instructions) : null,
+      secondary_muscles: exercise.secondaryMuscles ? JSON.stringify(exercise.secondaryMuscles) : null,
+      source_id: exercise.sourceId ?? null,
     };
   }
 

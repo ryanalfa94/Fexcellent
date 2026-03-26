@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
-  SafeAreaView, Alert, KeyboardAvoidingView, Platform, FlatList,
+  Alert, KeyboardAvoidingView, Platform, FlatList,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTheme } from '../../src/core/hooks/useTheme';
 import { Exercise } from '../../src/features/workout/types/workout.types';
 import { ExerciseRepository } from '../../src/core/database/repositories/ExerciseRepository';
 import { TemplateRepository } from '../../src/core/database/repositories/TemplateRepository';
+import { ms } from '../../src/core/utils/responsive';
 
 const exerciseRepo = new ExerciseRepository();
 const templateRepo = new TemplateRepository();
@@ -99,26 +101,31 @@ export default function EditRoutineModal() {
 
     const templateId = parseInt(id);
 
-    // Update the template name
-    templateRepo.update(templateId, { name: routineName.trim() });
+    try {
+      const db = require('../../src/core/database/db').getDatabase();
 
-    // Remove all existing template exercises
-    const existing = templateRepo.findExercisesByTemplate(templateId);
-    existing.forEach((te) => templateRepo.removeExercise(te.id));
+      db.withTransactionSync(() => {
+        templateRepo.update(templateId, { name: routineName.trim() });
 
-    // Re-add exercises in current order
-    exercises.forEach((ex, position) => {
-      templateRepo.addExercise({
-        templateId,
-        exerciseId: ex.exerciseId,
-        position,
-        defaultSets: ex.sets,
-        defaultReps: parseInt(ex.reps) || undefined,
-        defaultWeight: parseFloat(ex.weight) || undefined,
+        const existing = templateRepo.findExercisesByTemplate(templateId);
+        existing.forEach((te) => templateRepo.removeExercise(te.id));
+
+        exercises.forEach((ex, position) => {
+          templateRepo.addExercise({
+            templateId,
+            exerciseId: ex.exerciseId,
+            position,
+            defaultSets: ex.sets,
+            defaultReps: parseInt(ex.reps) || undefined,
+            defaultWeight: parseFloat(ex.weight) || undefined,
+          });
+        });
       });
-    });
 
-    router.back();
+      router.back();
+    } catch {
+      Alert.alert('Error', 'Could not save your routine. Please try again.');
+    }
   };
 
   if (loading) {
@@ -138,8 +145,17 @@ export default function EditRoutineModal() {
           paddingHorizontal: spacing[5], paddingTop: spacing[4], paddingBottom: spacing[3],
           borderBottomWidth: 1, borderBottomColor: colors.border,
         }}>
-          <TouchableOpacity onPress={() => router.back()}>
-            <Text style={[typography.bodyMedium, { color: colors.textSecondary }]}>Cancel</Text>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={{
+              width: ms(32), height: ms(32), borderRadius: ms(16),
+              backgroundColor: colors.surface,
+              borderWidth: 1, borderColor: colors.border,
+              alignItems: 'center', justifyContent: 'center',
+            }}
+          >
+            <Text style={{ color: colors.textSecondary, fontSize: 16, fontWeight: '600' }}>✕</Text>
           </TouchableOpacity>
           <Text style={[typography.bodyMedium, { color: colors.textPrimary, fontWeight: '700' }]}>
             Edit Routine
@@ -203,7 +219,8 @@ export default function EditRoutineModal() {
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
                         <TouchableOpacity
                           onPress={() => updateExercise(idx, { sets: Math.max(1, ex.sets - 1) })}
-                          style={{ width: 28, height: 28, borderRadius: 6, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
+                          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                          style={{ width: ms(32), height: ms(32), borderRadius: 6, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
                         >
                           <Text style={{ color: colors.textPrimary, fontSize: 16 }}>−</Text>
                         </TouchableOpacity>
@@ -212,7 +229,8 @@ export default function EditRoutineModal() {
                         </Text>
                         <TouchableOpacity
                           onPress={() => updateExercise(idx, { sets: Math.min(20, ex.sets + 1) })}
-                          style={{ width: 28, height: 28, borderRadius: 6, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
+                          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                          style={{ width: ms(32), height: ms(32), borderRadius: 6, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
                         >
                           <Text style={{ color: colors.textPrimary, fontSize: 16 }}>+</Text>
                         </TouchableOpacity>

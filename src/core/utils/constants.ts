@@ -32,10 +32,19 @@ export const MUSCLE_GROUPS = [
   { value: 'shoulders', label: 'Shoulders' },
   { value: 'biceps', label: 'Biceps' },
   { value: 'triceps', label: 'Triceps' },
-  { value: 'legs', label: 'Legs' },
-  { value: 'glutes', label: 'Glutes' },
+  { value: 'forearms', label: 'Forearms' },
   { value: 'core', label: 'Core' },
+  { value: 'quadriceps', label: 'Quads' },
+  { value: 'hamstrings', label: 'Hamstrings' },
+  { value: 'glutes', label: 'Glutes' },
+  { value: 'legs', label: 'Legs' },
   { value: 'cardio', label: 'Cardio' },
   { value: 'full_body', label: 'Full Body' },
   { value: 'other', label: 'Other' },
+] as const;
+
+export const EXERCISE_LEVELS = [
+  { value: 'beginner', label: 'Beginner' },
+  { value: 'intermediate', label: 'Intermediate' },
+  { value: 'expert', label: 'Expert' },
 ] as const;

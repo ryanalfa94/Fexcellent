@@ -13,16 +13,14 @@ export class ExerciseRepository {
   create(data: Omit<Exercise, 'id'>): Exercise {
     const row = ExerciseMapper.toPersistence(data);
     const result = this.db.runSync(
-      `INSERT INTO exercises (name, muscle_group, equipment, movement_type, is_bodyweight, is_custom, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO exercises
+         (name, muscle_group, equipment, movement_type, is_bodyweight, is_custom, created_at,
+          level, force, instructions, secondary_muscles, source_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        row.name,
-        row.muscle_group,
-        row.equipment,
-        row.movement_type,
-        row.is_bodyweight,
-        row.is_custom,
-        row.created_at,
+        row.name, row.muscle_group, row.equipment, row.movement_type,
+        row.is_bodyweight, row.is_custom, row.created_at,
+        row.level, row.force, row.instructions, row.secondary_muscles, row.source_id,
       ]
     );
     return { ...data, id: result.lastInsertRowId };

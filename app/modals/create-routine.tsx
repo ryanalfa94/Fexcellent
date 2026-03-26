@@ -1,20 +1,18 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
-  SafeAreaView, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, FlatList,
+  Alert, KeyboardAvoidingView, Platform, FlatList,
 } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../../src/core/hooks/useTheme';
 import { Exercise } from '../../src/features/workout/types/workout.types';
 import { ExerciseRepository } from '../../src/core/database/repositories/ExerciseRepository';
 import { TemplateRepository } from '../../src/core/database/repositories/TemplateRepository';
+import { ms } from '../../src/core/utils/responsive';
 
 const exerciseRepo = new ExerciseRepository();
 const templateRepo = new TemplateRepository();
-
-const API_KEY_STORAGE = '@flexcellent/anthropic_key';
 
 interface RoutineExercise {
   exerciseId: number;
@@ -42,16 +40,6 @@ export default function CreateRoutineModal() {
     [allExercises, searchQuery]
   );
 
-  // AI scan state
-  const [scanning, setScanning] = useState(false);
-  const [apiKey, setApiKey] = useState('');
-  const [showApiKeyInput, setShowApiKeyInput] = useState(false);
-
-  useEffect(() => {
-    AsyncStorage.getItem(API_KEY_STORAGE).then((key) => {
-      if (key) setApiKey(key);
-    });
-  }, []);
 
   const addExerciseToRoutine = (exercise: Exercise) => {
     setExercises((prev) => [
@@ -68,116 +56,6 @@ export default function CreateRoutineModal() {
 
   const updateExercise = (index: number, field: Partial<RoutineExercise>) => {
     setExercises((prev) => prev.map((e, i) => i === index ? { ...e, ...field } : e));
-  };
-
-  const handleScan = async () => {
-    const keyToUse = apiKey.trim();
-    if (!keyToUse) {
-      setShowApiKeyInput(true);
-      return;
-    }
-    await runScan(keyToUse);
-  };
-
-  const handleSaveApiKey = async () => {
-    const key = apiKey.trim();
-    if (!key) return;
-    await AsyncStorage.setItem(API_KEY_STORAGE, key);
-    setShowApiKeyInput(false);
-    await runScan(key);
-  };
-
-  const runScan = async (key: string) => {
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        base64: true,
-        quality: 0.7,
-      });
-
-      if (result.canceled || !result.assets?.[0]?.base64) return;
-
-      setScanning(true);
-      const base64 = result.assets[0].base64;
-      const mimeType = result.assets[0].mimeType ?? 'image/jpeg';
-
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': key,
-          'anthropic-version': '2023-06-01',
-        },
-        body: JSON.stringify({
-          model: 'claude-haiku-4-5-20251001',
-          max_tokens: 512,
-          messages: [{
-            role: 'user',
-            content: [
-              {
-                type: 'image',
-                source: { type: 'base64', media_type: mimeType, data: base64 },
-              },
-              {
-                type: 'text',
-                text: 'Extract all exercise names from this workout image. Return ONLY a valid JSON array of strings with no explanation. Example: ["Bench Press","Squat","Deadlift"]. If none found, return [].',
-              },
-            ],
-          }],
-        }),
-      });
-
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.error?.message ?? `API error ${response.status}`);
-      }
-
-      const data = await response.json();
-      const rawText: string = data.content?.[0]?.text ?? '[]';
-
-      // Extract JSON array from the response text
-      const jsonMatch = rawText.match(/\[[\s\S]*\]/);
-      const names: string[] = jsonMatch ? JSON.parse(jsonMatch[0]) : [];
-
-      if (names.length === 0) {
-        Alert.alert('No exercises found', 'Could not extract any exercise names from this image. Try a clearer photo of a workout plan.');
-        return;
-      }
-
-      // Fuzzy-match to exercise database
-      const matched: RoutineExercise[] = [];
-      const unmatched: string[] = [];
-
-      for (const name of names) {
-        const lowerName = name.toLowerCase();
-        const match = allExercises.find(
-          (e) =>
-            e.name.toLowerCase() === lowerName ||
-            e.name.toLowerCase().includes(lowerName) ||
-            lowerName.includes(e.name.toLowerCase())
-        );
-        if (match) {
-          if (!matched.find((m) => m.exerciseId === match.id)) {
-            matched.push({ exerciseId: match.id, name: match.name, sets: 3, reps: '8', weight: '' });
-          }
-        } else {
-          unmatched.push(name);
-        }
-      }
-
-      setExercises((prev) => [...prev, ...matched]);
-
-      if (unmatched.length > 0) {
-        Alert.alert(
-          `${matched.length} exercises added`,
-          `Could not match: ${unmatched.join(', ')}. You can add them manually.`
-        );
-      }
-    } catch (e: any) {
-      Alert.alert('Scan failed', e.message ?? 'Something went wrong. Check your API key.');
-    } finally {
-      setScanning(false);
-    }
   };
 
   const handleSave = () => {
@@ -209,6 +87,10 @@ export default function CreateRoutineModal() {
       });
     });
 
+    setRoutineName('');
+    setExercises([]);
+    setShowSearch(false);
+    setSearchQuery('');
     router.back();
   };
 
@@ -221,8 +103,17 @@ export default function CreateRoutineModal() {
           paddingHorizontal: spacing[5], paddingTop: spacing[4], paddingBottom: spacing[3],
           borderBottomWidth: 1, borderBottomColor: colors.border,
         }}>
-          <TouchableOpacity onPress={() => router.back()}>
-            <Text style={[typography.bodyMedium, { color: colors.textSecondary }]}>Cancel</Text>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={{
+              width: ms(32), height: ms(32), borderRadius: ms(16),
+              backgroundColor: colors.surface,
+              borderWidth: 1, borderColor: colors.border,
+              alignItems: 'center', justifyContent: 'center',
+            }}
+          >
+            <Text style={{ color: colors.textSecondary, fontSize: 16, fontWeight: '600' }}>✕</Text>
           </TouchableOpacity>
           <Text style={[typography.bodyMedium, { color: colors.textPrimary, fontWeight: '700' }]}>
             New Routine
@@ -250,75 +141,6 @@ export default function CreateRoutineModal() {
               minHeight: 52,
             }]}
           />
-
-          {/* Scan photo button */}
-          <TouchableOpacity
-            onPress={handleScan}
-            disabled={scanning}
-            style={{
-              flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-              gap: spacing[2], paddingVertical: spacing[3],
-              borderRadius: 12, borderWidth: 1,
-              borderColor: colors.primary,
-              backgroundColor: colors.primary + '15',
-            }}
-          >
-            {scanning ? (
-              <ActivityIndicator color={colors.primary} size="small" />
-            ) : (
-              <Text style={{ fontSize: 18 }}>📷</Text>
-            )}
-            <Text style={[typography.labelMedium, { color: colors.primary, fontWeight: '600' }]}>
-              {scanning ? 'Scanning…' : 'Scan Workout Photo'}
-            </Text>
-          </TouchableOpacity>
-
-          {/* API key input (shown only when needed) */}
-          {showApiKeyInput && (
-            <View style={{
-              backgroundColor: colors.surface, borderRadius: 12,
-              borderWidth: 1, borderColor: colors.border, padding: spacing[4], gap: spacing[3],
-            }}>
-              <Text style={[typography.labelMedium, { color: colors.textPrimary, fontWeight: '600' }]}>
-                Claude API Key
-              </Text>
-              <Text style={[typography.caption, { color: colors.textTertiary }]}>
-                Enter your Anthropic API key to enable photo scanning. It's saved locally on your device.
-              </Text>
-              <TextInput
-                value={apiKey}
-                onChangeText={setApiKey}
-                placeholder="sk-ant-..."
-                placeholderTextColor={colors.textTertiary}
-                secureTextEntry
-                autoCapitalize="none"
-                style={[typography.bodySmall, {
-                  color: colors.textPrimary,
-                  backgroundColor: colors.surfaceElevated,
-                  borderRadius: 8,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  paddingHorizontal: spacing[3],
-                  paddingVertical: spacing[3],
-                  minHeight: 44,
-                }]}
-              />
-              <View style={{ flexDirection: 'row', gap: spacing[3] }}>
-                <TouchableOpacity
-                  onPress={() => setShowApiKeyInput(false)}
-                  style={{ flex: 1, paddingVertical: spacing[3], borderRadius: 8, borderWidth: 1, borderColor: colors.border, alignItems: 'center' }}
-                >
-                  <Text style={[typography.labelMedium, { color: colors.textSecondary }]}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={handleSaveApiKey}
-                  style={{ flex: 1, paddingVertical: spacing[3], borderRadius: 8, backgroundColor: colors.primary, alignItems: 'center' }}
-                >
-                  <Text style={[typography.labelMedium, { color: colors.primaryForeground, fontWeight: '700' }]}>Save & Scan</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          )}
 
           {/* Exercise list */}
           {exercises.length > 0 && (
@@ -355,7 +177,8 @@ export default function CreateRoutineModal() {
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
                         <TouchableOpacity
                           onPress={() => updateExercise(idx, { sets: Math.max(1, ex.sets - 1) })}
-                          style={{ width: 28, height: 28, borderRadius: 6, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
+                          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                          style={{ width: ms(32), height: ms(32), borderRadius: 6, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
                         >
                           <Text style={{ color: colors.textPrimary, fontSize: 16 }}>−</Text>
                         </TouchableOpacity>
@@ -364,7 +187,8 @@ export default function CreateRoutineModal() {
                         </Text>
                         <TouchableOpacity
                           onPress={() => updateExercise(idx, { sets: Math.min(20, ex.sets + 1) })}
-                          style={{ width: 28, height: 28, borderRadius: 6, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
+                          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                          style={{ width: ms(32), height: ms(32), borderRadius: 6, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
                         >
                           <Text style={{ color: colors.textPrimary, fontSize: 16 }}>+</Text>
                         </TouchableOpacity>

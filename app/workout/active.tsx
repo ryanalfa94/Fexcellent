@@ -16,7 +16,7 @@ const exerciseRepo = new ExerciseRepository();
 export default function ActiveWorkoutScreen() {
   const router = useRouter();
   const { colors, spacing, typography, borderRadius } = useTheme();
-  const { activeWorkout, finishWorkout, discardWorkout, updateWorkoutName, updateWorkoutNotes, updateWorkoutType, addExercise } = useActiveWorkout();
+  const { activeWorkout, finishWorkout, discardWorkout, updateWorkoutName, updateWorkoutNotes, updateWorkoutType, addExercise, reorderExercise } = useActiveWorkout();
   const [notesFocused, setNotesFocused] = useState(false);
 
   if (!activeWorkout) {
@@ -137,6 +137,10 @@ export default function ActiveWorkoutScreen() {
                 exerciseName={exercise?.name ?? `Exercise ${item.exerciseId}`}
                 nextExerciseId={next?.id}
                 isSupersetWithNext={isSupersetWithNext}
+                canMoveUp={index > 0}
+                canMoveDown={index < exercises.length - 1}
+                onMoveUp={() => reorderExercise(item.id, 'up')}
+                onMoveDown={() => reorderExercise(item.id, 'down')}
               />
               {isSupersetWithNext && (
                 <View style={{
@@ -163,13 +167,29 @@ export default function ActiveWorkoutScreen() {
           );
         }}
         ListFooterComponent={
-          <View style={{ paddingHorizontal: spacing[4] }}>
+          <View style={{ paddingHorizontal: spacing[4], gap: spacing[2] }}>
             <Button
               label="+ Add Exercise"
               onPress={() => router.push('/modals/exercise-picker')}
               variant="secondary"
               fullWidth
             />
+            <TouchableOpacity
+              onPress={() => router.push('/modals/plate-calculator')}
+              style={{
+                paddingVertical: spacing[3],
+                borderRadius: borderRadius.md,
+                borderWidth: 1,
+                borderColor: colors.border,
+                alignItems: 'center',
+                flexDirection: 'row',
+                justifyContent: 'center',
+                gap: spacing[2],
+              }}
+            >
+              <Text style={{ fontSize: 14 }}>🏋️</Text>
+              <Text style={[typography.labelMedium, { color: colors.textTertiary }]}>Plate Calculator</Text>
+            </TouchableOpacity>
           </View>
         }
       />

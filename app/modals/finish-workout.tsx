@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, SafeAreaView, TextInput, Alert,
+  View, Text, ScrollView, TouchableOpacity, TextInput, Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../../src/core/hooks/useTheme';
 import { useSettingsStore } from '../../src/core/store';
@@ -46,7 +47,7 @@ export default function FinishWorkoutModal() {
         `SELECT ws.id, ws.name, ws.duration_seconds,
                 COUNT(DISTINCT we.exercise_id) as exerciseCount,
                 SUM(CASE WHEN s.is_complete = 1 THEN 1 ELSE 0 END) as completedSets,
-                COALESCE(SUM(CASE WHEN s.is_complete = 1 THEN CAST(s.weight AS REAL) * CAST(s.reps AS INTEGER) ELSE 0 END), 0) as totalVolume
+                COALESCE(SUM(CASE WHEN s.is_complete = 1 AND s.set_type = 'working' THEN CAST(s.weight AS REAL) * CAST(s.reps AS INTEGER) ELSE 0 END), 0) as totalVolume
          FROM workout_sessions ws
          LEFT JOIN workout_exercises we ON we.workout_id = ws.id
          LEFT JOIN sets s ON s.workout_exercise_id = we.id
@@ -121,8 +122,7 @@ export default function FinishWorkoutModal() {
     }
   };
 
-  const fmtVol = (v: number) =>
-    v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v));
+  const fmtVol = (v: number) => Math.round(v).toLocaleString();
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
@@ -217,7 +217,7 @@ export default function FinishWorkoutModal() {
             style={{
               paddingVertical: spacing[4],
               borderRadius: 14,
-              backgroundColor: '#39E87A',
+              backgroundColor: colors.primary,
               alignItems: 'center',
               flexDirection: 'row',
               justifyContent: 'center',
@@ -225,7 +225,7 @@ export default function FinishWorkoutModal() {
             }}
           >
             <Text style={{ fontSize: 18 }}>↑</Text>
-            <Text style={{ color: '#000', fontSize: 15, fontWeight: '800', letterSpacing: 0.5 }}>
+            <Text style={{ color: colors.primaryForeground, fontSize: 15, fontWeight: '800', letterSpacing: 0.5 }}>
               Share Workout Card
             </Text>
           </TouchableOpacity>

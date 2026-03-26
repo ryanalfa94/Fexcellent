@@ -38,6 +38,9 @@ export function SetRow({
     minWidth: 44,
   };
 
+  const isWarmup = set.setType === 'warmup';
+  const isFailure = set.setType === 'failure';
+
   return (
     <View
       style={{
@@ -46,7 +49,12 @@ export function SetRow({
         paddingHorizontal: spacing[2],
         paddingVertical: spacing[1],
         borderRadius: borderRadius.md,
-        backgroundColor: isComplete ? colors.success + '12' : 'transparent',
+        backgroundColor: isComplete
+          ? colors.success + '12'
+          : isWarmup
+          ? colors.textTertiary + '08'
+          : 'transparent',
+        opacity: isWarmup && !isComplete ? 0.75 : 1,
         gap: spacing[2],
       }}
     >
@@ -59,10 +67,11 @@ export function SetRow({
         <Text style={{ color: colors.textTertiary, fontSize: 18, lineHeight: 20 }}>×</Text>
       </TouchableOpacity>
 
-      {/* Set type chip — tap to cycle */}
+      {/* Set type chip — tap to cycle, long-press to pick */}
       <SetTypeChip
         type={set.setType}
         onPress={() => onUpdateSetType(nextSetType(set.setType))}
+        onSelectType={onUpdateSetType}
       />
 
       {/* Weight input */}
@@ -99,7 +108,7 @@ export function SetRow({
         <TextInput
           ref={repsRef}
           defaultValue={set.reps !== undefined ? String(set.reps) : ''}
-          placeholder="reps"
+          placeholder={isFailure ? 'MAX' : 'reps'}
           placeholderTextColor={colors.inputPlaceholder}
           keyboardType="number-pad"
           returnKeyType="done"

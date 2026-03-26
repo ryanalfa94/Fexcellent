@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, SafeAreaView } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, Alert, Share } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   startOfMonth, endOfMonth, eachDayOfInterval,
   format, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek,
@@ -9,11 +10,12 @@ import { useTheme } from '../../src/core/hooks/useTheme';
 import { WorkoutRepository } from '../../src/core/database/repositories/WorkoutRepository';
 import { getDatabase } from '../../src/core/database/db';
 import { formatWorkoutDuration } from '../../src/core/utils/formatters';
+import { ms } from '../../src/core/utils/responsive';
 
 const workoutRepo = new WorkoutRepository();
 
 const TYPE_COLORS: Record<string, string> = {
-  push: '#39E87A', pull: '#4ECDC4', legs: '#A78BFA',
+  push: '#F97316', pull: '#4ECDC4', legs: '#A78BFA',
   upper: '#FFD60A', lower: '#FF6B35', full_body: '#FF4757',
   cardio: '#4ECDC4', custom: '#9CA3AF',
 };
@@ -29,6 +31,7 @@ interface WorkoutSummary {
 
 export default function WorkoutsScreen() {
   const { colors, typography, spacing } = useTheme();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [workouts, setWorkouts] = useState<WorkoutSummary[]>([]);
@@ -88,6 +91,59 @@ export default function WorkoutsScreen() {
   const typeLabel = (type: string) =>
     type.charAt(0).toUpperCase() + type.slice(1).replace('_', ' ');
 
+  const handleExportCSV = async () => {
+    try {
+      const db = getDatabase();
+      const rows = db.getAllSync<{
+        date: string; workout: string; type: string; exercise: string;
+        set_num: number; weight: number | null; reps: number | null;
+        set_type: string; is_complete: number; duration: number | null;
+      }>(`
+        SELECT
+          strftime('%Y-%m-%d', ws.started_at / 1000, 'unixepoch') as date,
+          ws.name as workout,
+          ws.type,
+          e.name as exercise,
+          s.position + 1 as set_num,
+          s.weight,
+          s.reps,
+          s.set_type,
+          s.is_complete,
+          ws.duration_seconds as duration
+        FROM workout_sessions ws
+        JOIN workout_exercises we ON we.workout_id = ws.id
+        JOIN exercises e ON e.id = we.exercise_id
+        JOIN sets s ON s.workout_exercise_id = we.id
+        WHERE ws.finished_at IS NOT NULL
+        ORDER BY ws.started_at DESC, we.position ASC, s.position ASC
+      `);
+
+      const header = 'Date,Workout,Type,Exercise,Set #,Weight,Reps,Set Type,Completed,Duration (s)\n';
+      const lines = rows.map((r) =>
+        [
+          r.date,
+          `"${r.workout.replace(/"/g, '""')}"`,
+          r.type,
+          `"${r.exercise.replace(/"/g, '""')}"`,
+          r.set_num,
+          r.weight ?? '',
+          r.reps ?? '',
+          r.set_type,
+          r.is_complete ? 'Yes' : 'No',
+          r.duration ?? '',
+        ].join(',')
+      );
+      const csv = header + lines.join('\n');
+
+      await Share.share({
+        message: csv,
+        title: 'Flexcellent Workout Data',
+      });
+    } catch {
+      Alert.alert('Export failed', 'Could not export workout data.');
+    }
+  };
+
   const timeAgo = (ts: number) => {
     const d = Math.floor((Date.now() - ts) / 86400000);
     if (d === 0) return 'Today';
@@ -97,14 +153,26 @@ export default function WorkoutsScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
 
         {/* Header */}
-        <View style={{ paddingHorizontal: spacing[5], paddingTop: spacing[4], paddingBottom: spacing[3] }}>
+        <View style={{ paddingHorizontal: spacing[5], paddingTop: insets.top + spacing[4], paddingBottom: spacing[3], flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={[typography.displaySmall, { color: colors.textPrimary, fontWeight: '700' }]}>
             Workouts
           </Text>
+          <TouchableOpacity
+            onPress={handleExportCSV}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={{
+              paddingHorizontal: spacing[3], paddingVertical: spacing[2],
+              borderRadius: 8, borderWidth: 1, borderColor: colors.border,
+              backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: spacing[1],
+            }}
+          >
+            <Text style={{ fontSize: 13 }}>↑</Text>
+            <Text style={[typography.labelSmall, { color: colors.textSecondary }]}>Export</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Filter chips — dynamic based on what's in the month */}
@@ -150,18 +218,18 @@ export default function WorkoutsScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing[3] }}>
             <TouchableOpacity
               onPress={() => setCurrentMonth((m) => subMonths(m, 1))}
-              style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: ms(44), height: ms(44), alignItems: 'center', justifyContent: 'center' }}
             >
-              <Text style={{ color: colors.textSecondary, fontSize: 22, fontWeight: '300' }}>‹</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: ms(22, 0.3), fontWeight: '300' }}>‹</Text>
             </TouchableOpacity>
             <Text style={[typography.bodyMedium, { color: colors.textPrimary, fontWeight: '600' }]}>
               {format(currentMonth, 'MMMM yyyy')}
             </Text>
             <TouchableOpacity
               onPress={() => setCurrentMonth((m) => addMonths(m, 1))}
-              style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: ms(44), height: ms(44), alignItems: 'center', justifyContent: 'center' }}
             >
-              <Text style={{ color: colors.textSecondary, fontSize: 22, fontWeight: '300' }}>›</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: ms(22, 0.3), fontWeight: '300' }}>›</Text>
             </TouchableOpacity>
           </View>
 
@@ -187,7 +255,7 @@ export default function WorkoutsScreen() {
                 return (
                   <View key={day.toISOString()} style={{ flex: 1, alignItems: 'center', paddingVertical: 3 }}>
                     <View style={{
-                      width: 32, height: 32, borderRadius: 16,
+                      width: ms(32), height: ms(32), borderRadius: ms(16),
                       alignItems: 'center', justifyContent: 'center',
                       backgroundColor: hasWorkout ? primaryColor + '20' : 'transparent',
                       borderWidth: isToday ? 1.5 : 0,
@@ -318,6 +386,6 @@ export default function WorkoutsScreen() {
           </View>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

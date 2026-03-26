@@ -15,8 +15,12 @@ export interface UserRow {
   auto_start_timer: number; // 0 | 1
   haptics_enabled: number; // 0 | 1
   dark_mode: 'auto' | 'light' | 'dark';
-  first_day_of_week: 'monday' | 'sunday';
+  first_day_of_week: string; // stored as '0'–'6', legacy values 'monday'/'sunday' handled on read
   onboarding_complete: number; // 0 | 1
+  fitness_level: string | null;
+  fitness_goal: string | null;
+  session_length: number | null;
+  weekly_volume_goal: number | null;
   created_at: number;
   updated_at: number;
 }
@@ -54,6 +58,12 @@ export interface ExerciseRow {
   is_bodyweight: number; // 0 | 1
   is_custom: number; // 0 | 1
   created_at: number;
+  // Enrichment fields added in migration 004
+  level: string | null;
+  force: string | null;
+  instructions: string | null;       // JSON-serialised string[]
+  secondary_muscles: string | null;  // JSON-serialised string[]
+  source_id: string | null;
 }
 
 export interface SetRow {

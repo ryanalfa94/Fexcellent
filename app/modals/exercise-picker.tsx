@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { FlatList, View, Text, TouchableOpacity, TextInput, Alert, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Screen } from '../../src/core/ui/layout/Screen';
@@ -7,9 +7,9 @@ import { useTheme } from '../../src/core/hooks/useTheme';
 import { Exercise, MuscleGroup, Equipment } from '../../src/features/workout/types/workout.types';
 import { ExerciseRepository } from '../../src/core/database/repositories/ExerciseRepository';
 import { useActiveWorkout } from '../../src/features/workout/hooks/useActiveWorkout';
-import { MUSCLE_GROUPS } from '../../src/core/utils/constants';
+import { MUSCLE_GROUPS, EXERCISE_LEVELS } from '../../src/core/utils/constants';
 import { Badge } from '../../src/core/ui/components/Badge';
-import { EmptyState } from '../../src/core/ui/components/EmptyState';
+import { ms } from '../../src/core/utils/responsive';
 
 const exerciseRepo = new ExerciseRepository();
 
@@ -19,8 +19,16 @@ const EQUIPMENT_OPTIONS: { value: Equipment; label: string }[] = [
   { value: 'bodyweight', label: 'Bodyweight' },
   { value: 'machine', label: 'Machine' },
   { value: 'cable', label: 'Cable' },
+  { value: 'kettlebell', label: 'Kettlebell' },
+  { value: 'bands', label: 'Bands' },
   { value: 'other', label: 'Other' },
 ];
+
+const LEVEL_COLORS: Record<string, string> = {
+  beginner: '#39E87A',
+  intermediate: '#FFD60A',
+  expert: '#FF6B35',
+};
 
 export default function ExercisePickerModal() {
   const router = useRouter();
@@ -28,6 +36,7 @@ export default function ExercisePickerModal() {
   const { addExercise } = useActiveWorkout();
   const [query, setQuery] = useState('');
   const [selectedMuscle, setSelectedMuscle] = useState<string | null>(null);
+  const [selectedLevel, setSelectedLevel] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
 
   // Create form state
@@ -36,27 +45,48 @@ export default function ExercisePickerModal() {
   const [newEquipment, setNewEquipment] = useState<Equipment>('other');
 
   const [allExercises, setAllExercises] = useState<Exercise[]>(() => exerciseRepo.findAll());
+  const PAGE_SIZE = 10;
+  const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
+    setPage(1); // reset pagination whenever filters change
     return allExercises.filter((e) => {
       const matchesQuery = !query || e.name.toLowerCase().includes(query.toLowerCase());
       const matchesMuscle = !selectedMuscle || e.muscleGroup === selectedMuscle;
-      return matchesQuery && matchesMuscle;
+      const matchesLevel = !selectedLevel || e.level === selectedLevel;
+      return matchesQuery && matchesMuscle && matchesLevel;
     });
-  }, [allExercises, query, selectedMuscle]);
+  }, [allExercises, query, selectedMuscle, selectedLevel]);
+
+  const displayed = useMemo(() => filtered.slice(0, page * PAGE_SIZE), [filtered, page]);
+
+  const loadMore = useCallback(() => {
+    if (page * PAGE_SIZE < filtered.length) {
+      setPage((p) => p + 1);
+    }
+  }, [page, filtered.length]);
 
   const handleSelect = (exercise: Exercise) => {
     addExercise(exercise.id);
     router.back();
   };
 
+  const handleInfo = (exercise: Exercise) => {
+    router.push(`/modals/exercise-detail?id=${exercise.id}`);
+  };
+
   const handleCreateExercise = () => {
-    if (!newName.trim()) {
+    const trimmed = newName.trim();
+    if (!trimmed) {
       Alert.alert('Name required', 'Please enter a name for the exercise.');
       return;
     }
+    if (trimmed.length > 60) {
+      Alert.alert('Name too long', 'Exercise name must be 60 characters or less.');
+      return;
+    }
     const exercise = exerciseRepo.create({
-      name: newName.trim(),
+      name: trimmed,
       muscleGroup: newMuscle,
       equipment: newEquipment,
       movementType: 'other',
@@ -69,7 +99,6 @@ export default function ExercisePickerModal() {
     setNewName('');
     setNewMuscle('other');
     setNewEquipment('other');
-    // Immediately add to workout
     addExercise(exercise.id);
     router.back();
   };
@@ -117,7 +146,7 @@ export default function ExercisePickerModal() {
                 backgroundColor: selectedMuscle === item.value ? colors.primary : colors.surface,
                 borderWidth: 1.5,
                 borderColor: selectedMuscle === item.value ? colors.primary : colors.border,
-                minHeight: 36,
+                minHeight: 44,
                 justifyContent: 'center',
               }}
             >
@@ -132,6 +161,40 @@ export default function ExercisePickerModal() {
             </TouchableOpacity>
           )}
         />
+
+        {/* Level filter */}
+        <View style={{ flexDirection: 'row', gap: spacing[2] }}>
+          {[{ value: null, label: 'Any Level' }, ...EXERCISE_LEVELS].map((lvl) => {
+            const active = selectedLevel === lvl.value;
+            const dotColor = lvl.value ? LEVEL_COLORS[lvl.value] : undefined;
+            return (
+              <TouchableOpacity
+                key={lvl.value ?? 'any'}
+                onPress={() => setSelectedLevel(lvl.value)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingVertical: spacing[1] + 2,
+                  paddingHorizontal: spacing[3],
+                  borderRadius: borderRadius.full,
+                  backgroundColor: active ? (dotColor ? dotColor + '25' : colors.primary) : colors.surface,
+                  borderWidth: 1.5,
+                  borderColor: active ? (dotColor ?? colors.primary) : colors.border,
+                  minHeight: 44,
+                  justifyContent: 'center',
+                }}
+              >
+                {dotColor && (
+                  <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dotColor }} />
+                )}
+                <Text style={[typography.labelSmall, { color: active ? (dotColor ?? '#fff') : colors.textSecondary }]}>
+                  {lvl.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
 
       {showCreate ? (
@@ -172,7 +235,7 @@ export default function ExercisePickerModal() {
                     backgroundColor: newMuscle === mg.value ? colors.primary : colors.surface,
                     borderWidth: 1.5,
                     borderColor: newMuscle === mg.value ? colors.primary : colors.border,
-                    minHeight: 36,
+                    minHeight: 44,
                     justifyContent: 'center',
                   }}
                 >
@@ -198,7 +261,7 @@ export default function ExercisePickerModal() {
                     backgroundColor: newEquipment === eq.value ? colors.primary : colors.surface,
                     borderWidth: 1.5,
                     borderColor: newEquipment === eq.value ? colors.primary : colors.border,
-                    minHeight: 36,
+                    minHeight: 44,
                     justifyContent: 'center',
                   }}
                 >
@@ -212,7 +275,7 @@ export default function ExercisePickerModal() {
 
           <View style={{ flexDirection: 'row', gap: spacing[3] }}>
             <TouchableOpacity
-              onPress={() => setShowCreate(false)}
+              onPress={() => { setShowCreate(false); setNewName(''); setNewMuscle('other'); setNewEquipment('other'); }}
               style={{
                 flex: 1, paddingVertical: spacing[3], borderRadius: borderRadius.lg,
                 borderWidth: 1, borderColor: colors.border, alignItems: 'center',
@@ -235,9 +298,11 @@ export default function ExercisePickerModal() {
         </ScrollView>
       ) : (
         <FlatList
-          data={filtered}
+          data={displayed}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={{ paddingHorizontal: spacing[4], paddingBottom: spacing[8] }}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.3}
           ListEmptyComponent={
             <View style={{ alignItems: 'center', paddingVertical: spacing[8] }}>
               <Text style={[typography.bodyMedium, { color: colors.textTertiary, marginBottom: spacing[4] }]}>
@@ -261,7 +326,7 @@ export default function ExercisePickerModal() {
             </View>
           }
           ListFooterComponent={
-            filtered.length > 0 ? (
+            displayed.length > 0 ? (
               <TouchableOpacity
                 onPress={() => setShowCreate(true)}
                 style={{
@@ -280,30 +345,53 @@ export default function ExercisePickerModal() {
               </TouchableOpacity>
             ) : null
           }
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              onPress={() => handleSelect(item)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                paddingVertical: spacing[3],
-                paddingHorizontal: spacing[2],
-                borderBottomWidth: 1,
-                borderBottomColor: colors.border,
-                minHeight: 56,
-                gap: spacing[3],
-              }}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={[typography.bodyMedium, { color: colors.textPrimary }]}>{item.name}</Text>
-                <Text style={[typography.caption, { color: colors.textTertiary, textTransform: 'capitalize' }]}>
-                  {item.muscleGroup.replace('_', ' ')} · {item.equipment}
-                  {item.isCustom ? ' · Custom' : ''}
-                </Text>
+          renderItem={({ item }) => {
+            const levelColor = item.level ? LEVEL_COLORS[item.level] : undefined;
+            return (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingVertical: spacing[3],
+                  paddingHorizontal: spacing[2],
+                  borderBottomWidth: 1,
+                  borderBottomColor: colors.border,
+                  minHeight: 56,
+                  gap: spacing[3],
+                }}
+              >
+                <TouchableOpacity style={{ flex: 1 }} onPress={() => handleSelect(item)}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                    {levelColor && (
+                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: levelColor }} />
+                    )}
+                    <Text style={[typography.bodyMedium, { color: colors.textPrimary }]}>{item.name}</Text>
+                  </View>
+                  <Text style={[typography.caption, { color: colors.textTertiary, textTransform: 'capitalize' }]}>
+                    {item.muscleGroup.replace('_', ' ')} · {item.equipment}
+                    {item.isCustom ? ' · Custom' : ''}
+                  </Text>
+                </TouchableOpacity>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
+                  {item.isBodyweight && <Badge label="BW" variant="neutral" />}
+                  {item.instructions && item.instructions.length > 0 && (
+                    <TouchableOpacity
+                      onPress={() => handleInfo(item)}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      style={{
+                        width: ms(28), height: ms(28), borderRadius: ms(14),
+                        backgroundColor: colors.surface,
+                        borderWidth: 1, borderColor: colors.border,
+                        alignItems: 'center', justifyContent: 'center',
+                      }}
+                    >
+                      <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '700' }}>i</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               </View>
-              {item.isBodyweight && <Badge label="BW" variant="neutral" />}
-            </TouchableOpacity>
-          )}
+            );
+          }}
         />
       )}
     </Screen>

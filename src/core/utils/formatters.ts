@@ -43,6 +43,5 @@ export function formatRelativeTime(timestampMs: number): string {
 }
 
 export function formatVolume(volume: number, unit: 'kg' | 'lbs'): string {
-  if (volume >= 1000) return `${(volume / 1000).toFixed(1)}k ${unit}`;
-  return `${volume % 1 === 0 ? volume : volume.toFixed(1)} ${unit}`;
+  return `${Math.round(volume).toLocaleString()} ${unit}`;
 }

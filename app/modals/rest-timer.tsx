@@ -6,6 +6,7 @@ import { useTheme } from '../../src/core/hooks/useTheme';
 import { TimerRing } from '../../src/features/timer/components/TimerRing';
 import { TimerPresets } from '../../src/features/timer/components/TimerPresets';
 import { useRestTimer } from '../../src/features/timer/hooks/useRestTimer';
+import { ms } from '../../src/core/utils/responsive';
 
 export default function RestTimerModal() {
   const { colors, typography, spacing } = useTheme();
@@ -21,8 +22,17 @@ export default function RestTimerModal() {
       {/* Header */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: spacing[4] }}>
         <Text style={[typography.headingSmall, { color: colors.textPrimary }]}>Rest Timer</Text>
-        <TouchableOpacity onPress={() => router.back()} style={{ minWidth: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' }}>
-          <Text style={[typography.bodyMedium, { color: colors.primary }]}>Done</Text>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          style={{
+            width: ms(32), height: ms(32), borderRadius: ms(16),
+            backgroundColor: colors.surface,
+            borderWidth: 1, borderColor: colors.border,
+            alignItems: 'center', justifyContent: 'center',
+          }}
+        >
+          <Text style={{ color: colors.textSecondary, fontSize: 16, fontWeight: '600' }}>✕</Text>
         </TouchableOpacity>
       </View>
 
@@ -68,9 +78,9 @@ export default function RestTimerModal() {
             <TouchableOpacity
               onPress={() => start(timer.duration)}
               style={{
-                width: 72,
-                height: 72,
-                borderRadius: 36,
+                width: ms(72),
+                height: ms(72),
+                borderRadius: ms(36),
                 backgroundColor: colors.primary,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -97,9 +107,9 @@ export default function RestTimerModal() {
               <TouchableOpacity
                 onPress={reset}
                 style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 28,
+                  width: ms(56),
+                  height: ms(56),
+                  borderRadius: ms(28),
                   borderWidth: 1.5,
                   borderColor: colors.border,
                   alignItems: 'center',
@@ -126,9 +136,9 @@ export default function RestTimerModal() {
               <TouchableOpacity
                 onPress={skip}
                 style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 28,
+                  width: ms(56),
+                  height: ms(56),
+                  borderRadius: ms(28),
                   borderWidth: 1.5,
                   borderColor: colors.border,
                   alignItems: 'center',

@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, SafeAreaView, Dimensions } from 'react-native';
+import { View, Text, ScrollView, Dimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { startOfWeek, endOfWeek, subWeeks, format, eachDayOfInterval, isSameDay, startOfDay } from 'date-fns';
 import { useTheme } from '../../src/core/hooks/useTheme';
 import { useSettingsStore } from '../../src/core/store';
 import { WorkoutRepository } from '../../src/core/database/repositories/WorkoutRepository';
 import { getDatabase } from '../../src/core/database/db';
+import { ms } from '../../src/core/utils/responsive';
 
 const workoutRepo = new WorkoutRepository();
 const SCREEN_W = Dimensions.get('window').width;
@@ -25,7 +27,7 @@ function StatCard({
       borderWidth: 1,
       borderColor: colors.border,
     }}>
-      <Text style={{ fontSize: 22, marginBottom: spacing[2] }}>{icon}</Text>
+      <Text style={{ fontSize: ms(22, 0.3), marginBottom: spacing[2] }}>{icon}</Text>
       <Text style={[typography.headingMedium, { color, fontWeight: '700', fontSize: 24 }]}>{value}</Text>
       <Text style={[typography.caption, { color: colors.textTertiary, marginTop: 2 }]}>{label}</Text>
     </View>
@@ -62,7 +64,8 @@ function SimpleBarChart({
 
 export default function ProgressScreen() {
   const { colors, typography, spacing } = useTheme();
-  const { weightUnit, weeklyGoal } = useSettingsStore((s) => s);
+  const insets = useSafeAreaInsets();
+  const { weightUnit, weeklyGoal, weeklyVolumeGoal, firstDayOfWeek } = useSettingsStore((s) => s);
   const [stats, setStats] = useState({
     thisWeek: 0, streak: 0, total: 0, weeklyVolume: 0,
   });
@@ -71,13 +74,14 @@ export default function ProgressScreen() {
 
   useEffect(() => {
     const total = workoutRepo.countAll();
+    const weekStartsOn = firstDayOfWeek as 0|1|2|3|4|5|6;
 
     const now = new Date();
-    const weekStart = startOfWeek(now, { weekStartsOn: 1 });
-    const weekEnd = endOfWeek(now, { weekStartsOn: 1 });
+    const weekStart = startOfWeek(now, { weekStartsOn });
+    const weekEnd = endOfWeek(now, { weekStartsOn });
     const thisWeekWorkouts = workoutRepo.findByDateRange(weekStart.getTime(), weekEnd.getTime());
 
-    // Weekly activity (Mon–Sun)
+    // Weekly activity
     const days = eachDayOfInterval({ start: weekStart, end: weekEnd });
     const activity = days.map((d) => ({
       label: format(d, 'EEE').slice(0, 1),
@@ -102,10 +106,10 @@ export default function ProgressScreen() {
       const db = getDatabase();
       const weekVols: WeekVolume[] = [];
       for (let i = 5; i >= 0; i--) {
-        const wStart = startOfWeek(subWeeks(now, i), { weekStartsOn: 1 });
-        const wEnd = endOfWeek(subWeeks(now, i), { weekStartsOn: 1 });
+        const wStart = startOfWeek(subWeeks(now, i), { weekStartsOn });
+        const wEnd = endOfWeek(subWeeks(now, i), { weekStartsOn });
         const result = db.getFirstSync<{ volume: number }>(
-          `SELECT COALESCE(SUM(CAST(s.weight AS REAL) * CAST(s.reps AS INTEGER)), 0) as volume
+          `SELECT COALESCE(SUM(CASE WHEN s.set_type = 'working' THEN CAST(s.weight AS REAL) * CAST(s.reps AS INTEGER) ELSE 0 END), 0) as volume
            FROM workout_sessions ws
            JOIN workout_exercises we ON we.workout_id = ws.id
            JOIN sets s ON s.workout_exercise_id = we.id
@@ -120,16 +124,15 @@ export default function ProgressScreen() {
     } catch { /* no data */ }
 
     setStats({ thisWeek: thisWeekWorkouts.length, streak, total, weeklyVolume: totalWeekVol });
-  }, []);
+  }, [firstDayOfWeek]);
 
-  const fmtVol = (v: number) =>
-    v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v));
+  const fmtVol = (v: number) => Math.round(v).toLocaleString();
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
         {/* Header */}
-        <View style={{ paddingHorizontal: spacing[5], paddingTop: spacing[4], paddingBottom: spacing[2] }}>
+        <View style={{ paddingHorizontal: spacing[5], paddingTop: insets.top + spacing[4], paddingBottom: spacing[2] }}>
           <Text style={[typography.displaySmall, { color: colors.textPrimary, fontWeight: '700' }]}>Progress</Text>
         </View>
 
@@ -140,9 +143,46 @@ export default function ProgressScreen() {
             <StatCard icon="🔥" value={`${stats.streak}d`} label="Streak" color="#FF6B35" />
           </View>
           <View style={{ flexDirection: 'row', gap: spacing[3] }}>
-            <StatCard icon="🏆" value={String(stats.total)} label="Total Workouts" color="#A78BFA" />
-            <StatCard icon="📈" value={`${fmtVol(stats.weeklyVolume)} ${weightUnit}`} label="Weekly Volume" color="#4ECDC4" />
+            <StatCard icon="🏆" value={String(stats.total)} label="Total Workouts" color={colors.primary} />
+            <StatCard icon="📈" value={`${fmtVol(stats.weeklyVolume)} ${weightUnit}`} label="Weekly Volume" color={colors.primary} />
           </View>
+
+          {/* Weekly Volume Goal Progress */}
+          {weeklyVolumeGoal > 0 && (
+            <View style={{
+              backgroundColor: colors.surface,
+              borderRadius: 16,
+              borderWidth: 1,
+              borderColor: colors.border,
+              padding: spacing[4],
+              gap: spacing[3],
+            }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={[typography.bodyMedium, { color: colors.textPrimary, fontWeight: '600' }]}>
+                  Volume Goal
+                </Text>
+                <Text style={[typography.labelMedium, { color: colors.primary, fontWeight: '700' }]}>
+                  {Math.min(100, Math.round((stats.weeklyVolume / weeklyVolumeGoal) * 100))}%
+                </Text>
+              </View>
+              <View style={{ height: 8, backgroundColor: colors.border, borderRadius: 4, overflow: 'hidden' }}>
+                <View style={{
+                  height: 8,
+                  borderRadius: 4,
+                  width: `${Math.min(100, (stats.weeklyVolume / weeklyVolumeGoal) * 100)}%`,
+                  backgroundColor: stats.weeklyVolume >= weeklyVolumeGoal ? '#22C55E' : colors.primary,
+                }} />
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                  {fmtVol(stats.weeklyVolume)} {weightUnit} this week
+                </Text>
+                <Text style={[typography.caption, { color: colors.textTertiary }]}>
+                  Goal: {fmtVol(weeklyVolumeGoal)} {weightUnit}
+                </Text>
+              </View>
+            </View>
+          )}
 
           {/* This Week's Activity */}
           <View style={{
@@ -172,7 +212,7 @@ export default function ProgressScreen() {
               </Text>
               <SimpleBarChart
                 data={volumeTrend.map((v) => ({ label: v.label, value: v.volume }))}
-                color="#4ECDC4"
+                color={colors.primary}
                 height={100}
               />
             </View>
@@ -188,6 +228,6 @@ export default function ProgressScreen() {
           )}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

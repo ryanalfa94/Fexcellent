@@ -3,6 +3,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View, ActivityIndicator } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getDatabase } from '../src/core/database/db';
 import { runMigrations } from '../src/core/database/migrations';
 import { UserRepository } from '../src/core/database/repositories/UserRepository';
@@ -10,7 +11,7 @@ import { ExerciseRepository } from '../src/core/database/repositories/ExerciseRe
 import { WorkoutRepository } from '../src/core/database/repositories/WorkoutRepository';
 import { SetRepository } from '../src/core/database/repositories/SetRepository';
 import { useSettingsStore, useStore } from '../src/core/store';
-import { defaultExercises } from '../src/features/exercises/data/defaultExercises';
+import { exerciseLibrary } from '../src/features/exercises/data/exerciseLibrary';
 import { NotificationService } from '../src/core/notifications/NotificationService';
 import { WorkoutExercise } from '../src/features/workout/types/workout.types';
 // Import background task definition (must be at module scope)
@@ -62,11 +63,17 @@ function AppContent() {
           options={{ presentation: 'modal' }}
         />
         <Stack.Screen
+          name="modals/exercise-detail"
+          options={{ presentation: 'modal' }}
+        />
+        <Stack.Screen
           name="onboarding/welcome"
           options={{ animation: 'none' }}
         />
         <Stack.Screen name="onboarding/units" />
+        <Stack.Screen name="onboarding/profile-setup" />
         <Stack.Screen name="onboarding/goals" />
+        <Stack.Screen name="onboarding/volume-goal" />
         <Stack.Screen name="onboarding/timer-default" />
       </Stack>
     </View>
@@ -86,7 +93,7 @@ export default function RootLayout() {
         // Seed default exercises
         const exerciseRepo = new ExerciseRepository();
         exerciseRepo.seedMany(
-          defaultExercises.map((e) => ({ ...e, createdAt: Date.now() }))
+          exerciseLibrary.map((e) => ({ ...e, createdAt: Date.now() }))
         );
 
         // Load user settings into Zustand
@@ -102,6 +109,10 @@ export default function RootLayout() {
           darkMode: user.darkMode,
           firstDayOfWeek: user.firstDayOfWeek,
           onboardingComplete: user.onboardingComplete,
+          fitnessLevel: user.fitnessLevel ?? null,
+          fitnessGoal: user.fitnessGoal ?? null,
+          sessionLength: user.sessionLength ?? null,
+          weeklyVolumeGoal: user.weeklyVolumeGoal ?? 10000,
         });
 
         // Recover active workout if the app was killed mid-session
@@ -140,8 +151,10 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <AppContent />
-    </GestureHandlerRootView>
+    <SafeAreaProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <AppContent />
+      </GestureHandlerRootView>
+    </SafeAreaProvider>
   );
 }

@@ -20,7 +20,7 @@ export function calculateOneRepMax(weight: number, reps: number): number {
   return Math.round(weight / (1.0278 - 0.0278 * reps));
 }
 
-export function calculateStreak(workoutDatesMs: number[], firstDayOfWeek: 'monday' | 'sunday'): number {
+export function calculateStreak(workoutDatesMs: number[], firstDayOfWeek: number): number {
   if (workoutDatesMs.length === 0) return 0;
 
   const today = new Date();

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { View, TextInput, Text, TouchableOpacity, Alert } from 'react-native';
 import { useTheme } from '../../../core/hooks/useTheme';
 import { formatWorkoutDuration } from '../../../core/utils/formatters';
-import { WORKOUT_TYPES } from '../../../core/utils/constants';
 import { WorkoutType } from '../types/workout.types';
 
 interface WorkoutHeaderProps {
@@ -15,7 +14,7 @@ interface WorkoutHeaderProps {
   onDiscard: () => void;
 }
 
-export function WorkoutHeader({ name, type, startedAt, onChangeName, onChangeType, onFinish, onDiscard }: WorkoutHeaderProps) {
+export function WorkoutHeader({ name, startedAt, onChangeName, onFinish, onDiscard }: WorkoutHeaderProps) {
   const { colors, typography, spacing, borderRadius } = useTheme();
   const [elapsed, setElapsed] = useState(0);
 
@@ -26,22 +25,6 @@ export function WorkoutHeader({ name, type, startedAt, onChangeName, onChangeTyp
     }, 1000);
     return () => clearInterval(interval);
   }, [startedAt]);
-
-  const typeLabel = WORKOUT_TYPES.find((t) => t.value === type)?.label ?? type;
-
-  const handleTypePress = () => {
-    Alert.alert(
-      'Workout Type',
-      undefined,
-      [
-        ...WORKOUT_TYPES.map((t) => ({
-          text: t.label,
-          onPress: () => onChangeType(t.value as WorkoutType),
-        })),
-        { text: 'Cancel', style: 'cancel' as const },
-      ]
-    );
-  };
 
   const handleDiscard = () => {
     Alert.alert(
@@ -90,17 +73,9 @@ export function WorkoutHeader({ name, type, startedAt, onChangeName, onChangeTyp
           placeholderTextColor={colors.inputPlaceholder}
           returnKeyType="done"
         />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: 2 }}>
-          <TouchableOpacity onPress={handleTypePress} hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}>
-            <Text style={[typography.caption, { color: colors.primary, fontWeight: '600' }]}>
-              {typeLabel} ▾
-            </Text>
-          </TouchableOpacity>
-          <Text style={[typography.caption, { color: colors.textTertiary }]}>·</Text>
-          <Text style={[typography.caption, { color: colors.textTertiary }]}>
-            {formatWorkoutDuration(elapsed)}
-          </Text>
-        </View>
+        <Text style={[typography.caption, { color: colors.textTertiary, marginTop: 2 }]}>
+          {formatWorkoutDuration(elapsed)}
+        </Text>
       </View>
 
       <TouchableOpacity

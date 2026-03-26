@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
-  View, Text, TouchableOpacity, ScrollView, SafeAreaView, Alert,
+  View, Text, TouchableOpacity, ScrollView, Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../../src/core/hooks/useTheme';
 import { Template } from '../../src/features/workout/types/workout.types';
@@ -9,6 +10,7 @@ import { TemplateRepository } from '../../src/core/database/repositories/Templat
 import { useActiveWorkout } from '../../src/features/workout/hooks/useActiveWorkout';
 import { getDatabase } from '../../src/core/database/db';
 import { format } from 'date-fns';
+import { ms } from '../../src/core/utils/responsive';
 
 const templateRepo = new TemplateRepository();
 
@@ -38,6 +40,7 @@ function timeAgo(ts: number) {
 
 export default function RoutinesScreen() {
   const { colors, typography, spacing } = useTheme();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { startWorkout } = useActiveWorkout();
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -71,11 +74,11 @@ export default function RoutinesScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
         {/* Header */}
         <View style={{
-          paddingHorizontal: spacing[5], paddingTop: spacing[4], paddingBottom: spacing[3],
+          paddingHorizontal: spacing[5], paddingTop: insets.top + spacing[4], paddingBottom: spacing[3],
           flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
         }}>
           <Text style={[typography.displaySmall, { color: colors.textPrimary, fontWeight: '700' }]}>
@@ -84,7 +87,7 @@ export default function RoutinesScreen() {
           <TouchableOpacity
             onPress={() => router.push('/modals/create-routine')}
             style={{
-              width: 36, height: 36, borderRadius: 18,
+              width: ms(44), height: ms(44), borderRadius: ms(22),
               backgroundColor: colors.primary,
               alignItems: 'center', justifyContent: 'center',
             }}
@@ -195,6 +198,6 @@ export default function RoutinesScreen() {
           </View>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

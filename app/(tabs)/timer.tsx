@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, SafeAreaView } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/core/hooks/useTheme';
 import { TimerRing } from '../../src/features/timer/components/TimerRing';
 import { useRestTimer } from '../../src/features/timer/hooks/useRestTimer';
@@ -13,6 +14,7 @@ const PRESETS = [
 
 export default function TimerTab() {
   const { colors, typography, spacing } = useTheme();
+  const insets = useSafeAreaInsets();
   const { timer, remaining, start, pause, resume, reset, skip, adjust } = useRestTimer();
 
   const isRunning = timer.status === 'running';
@@ -21,8 +23,8 @@ export default function TimerTab() {
   const isActive = !isIdle && !isFinished;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'space-around', paddingVertical: spacing[6] }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'space-around', paddingTop: insets.top + spacing[4], paddingBottom: spacing[6] }}>
 
         {/* Header */}
         <View style={{ alignItems: 'center' }}>
@@ -179,6 +181,6 @@ export default function TimerTab() {
         </View>
 
       </View>
-    </SafeAreaView>
+    </View>
   );
 }

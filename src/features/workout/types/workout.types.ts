@@ -5,7 +5,7 @@
 export type WeightUnit = 'kg' | 'lbs';
 export type DistanceUnit = 'km' | 'miles';
 export type DarkMode = 'auto' | 'light' | 'dark';
-export type FirstDayOfWeek = 'monday' | 'sunday';
+export type FirstDayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
 
 export type WorkoutType =
   | 'push'
@@ -25,7 +25,10 @@ export type MuscleGroup =
   | 'shoulders'
   | 'biceps'
   | 'triceps'
+  | 'forearms'
   | 'legs'
+  | 'quadriceps'
+  | 'hamstrings'
   | 'glutes'
   | 'core'
   | 'cardio'
@@ -38,8 +41,17 @@ export type Equipment =
   | 'bodyweight'
   | 'machine'
   | 'cable'
+  | 'kettlebell'
+  | 'bands'
   | 'cardio'
   | 'other';
+
+export type ExerciseLevel = 'beginner' | 'intermediate' | 'expert';
+export type ExerciseForce = 'push' | 'pull' | 'static';
+
+export type FitnessLevel = 'beginner' | 'intermediate' | 'advanced';
+export type FitnessGoal = 'strength' | 'muscle' | 'fat_loss' | 'general_fitness';
+export type SessionLength = 30 | 45 | 60 | 90;
 
 export type MovementType =
   | 'compound'
@@ -67,6 +79,10 @@ export interface UserProfile {
   darkMode: DarkMode;
   firstDayOfWeek: FirstDayOfWeek;
   onboardingComplete: boolean;
+  fitnessLevel?: FitnessLevel;
+  fitnessGoal?: FitnessGoal;
+  sessionLength?: SessionLength;
+  weeklyVolumeGoal?: number;
   createdAt: number; // Unix ms
   updatedAt: number;
 }
@@ -80,6 +96,12 @@ export interface Exercise {
   isBodyweight: boolean;
   isCustom: boolean;
   createdAt: number;
+  // Enrichment fields (from free-exercise-db, absent on custom exercises)
+  level?: ExerciseLevel;
+  force?: ExerciseForce;
+  instructions?: string[];
+  secondaryMuscles?: string[];
+  sourceId?: string;
 }
 
 export interface WorkoutSet {

@@ -7,7 +7,7 @@ import { formatTimerDisplay } from '../../../core/utils/formatters';
 
 export function RestTimerWidget() {
   const { colors, typography, spacing, borderRadius, shadows } = useTheme();
-  const { timer, remaining, pause, resume, skip } = useRestTimer();
+  const { timer, remaining, pause, resume, skip, reset } = useRestTimer();
   const router = useRouter();
 
   if (timer.status === 'idle') return null;
@@ -69,7 +69,7 @@ export function RestTimerWidget() {
           </TouchableOpacity>
         )}
         <TouchableOpacity
-          onPress={skip}
+          onPress={isFinished ? reset : skip}
           style={{
             backgroundColor: '#ffffff33',
             borderRadius: borderRadius.full,

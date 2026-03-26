@@ -194,6 +194,29 @@ export function useActiveWorkout() {
     clearActiveWorkout();
   }, [activeWorkout, clearActiveWorkout]);
 
+  const reorderExercise = useCallback(
+    (weId: number, direction: 'up' | 'down') => {
+      if (!activeWorkout) return;
+      const exercises = [...activeWorkout.exercises];
+      const idx = exercises.findIndex((e) => e.id === weId);
+      const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (swapIdx < 0 || swapIdx >= exercises.length) return;
+
+      // Swap positions in DB
+      const posA = exercises[idx].position;
+      const posB = exercises[swapIdx].position;
+      exerciseRepo.updateWorkoutExercise(exercises[idx].id, { position: posB });
+      exerciseRepo.updateWorkoutExercise(exercises[swapIdx].id, { position: posA });
+
+      // Swap in state
+      [exercises[idx], exercises[swapIdx]] = [exercises[swapIdx], exercises[idx]];
+      exercises[idx] = { ...exercises[idx], position: posA };
+      exercises[swapIdx] = { ...exercises[swapIdx], position: posB };
+      setActiveWorkout({ ...activeWorkout, exercises });
+    },
+    [activeWorkout, setActiveWorkout]
+  );
+
   const linkSuperset = useCallback(
     (weId1: number, weId2: number) => {
       const groupId = Date.now();
@@ -228,6 +251,7 @@ export function useActiveWorkout() {
     updateWorkoutName,
     updateWorkoutNotes,
     updateWorkoutType,
+    reorderExercise,
     linkSuperset,
     unlinkSuperset,
   };

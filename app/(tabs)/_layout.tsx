@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text } from 'react-native';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/core/hooks/useTheme';
 
 function TabIcon({ emoji, focused }: { emoji: string; focused: boolean }) {
@@ -11,6 +12,7 @@ function TabIcon({ emoji, focused }: { emoji: string; focused: boolean }) {
 
 export default function TabLayout() {
   const { colors, typography } = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -22,8 +24,8 @@ export default function TabLayout() {
           backgroundColor: colors.tabBarBackground,
           borderTopColor: colors.tabBarBorder,
           borderTopWidth: 1,
-          height: 64,
-          paddingBottom: 10,
+          height: 64 + insets.bottom,
+          paddingBottom: 10 + insets.bottom,
           paddingTop: 6,
         },
         tabBarLabelStyle: {
@@ -39,31 +41,33 @@ export default function TabLayout() {
           tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" focused={focused} />,
         }}
       />
-      <Tabs.Screen
-        name="history"
-        options={{
-          title: 'Workouts',
-          tabBarIcon: ({ focused }) => <TabIcon emoji="🏋️" focused={focused} />,
-        }}
-      />
+      {/* History is accessible via Home "View all" — not shown as a tab */}
+      <Tabs.Screen name="history" options={{ href: null }} />
       <Tabs.Screen
         name="templates"
         options={{
-          title: 'Routines',
+          title: 'Plans',
           tabBarIcon: ({ focused }) => <TabIcon emoji="📋" focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="exercises"
+        options={{
+          title: 'Moves',
+          tabBarIcon: ({ focused }) => <TabIcon emoji="💪" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="progress"
         options={{
-          title: 'Progress',
+          title: 'Stats',
           tabBarIcon: ({ focused }) => <TabIcon emoji="📈" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
+          title: 'Me',
           tabBarIcon: ({ focused }) => <TabIcon emoji="👤" focused={focused} />,
         }}
       />

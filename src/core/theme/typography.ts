@@ -1,29 +1,33 @@
 import { TextStyle } from 'react-native';
+import { moderateScale } from '../utils/responsive';
+
+// Font sizes scale gently (factor 0.3) so text stays readable on all screen sizes
+const f = (size: number) => moderateScale(size, 0.3);
 
 export const fontSizes = {
-  xs: 11,
-  sm: 13,
-  base: 15,
-  md: 17,
-  lg: 20,
-  xl: 24,
-  '2xl': 28,
-  '3xl': 34,
-  '4xl': 42,
+  xs:   f(11),
+  sm:   f(13),
+  base: f(15),
+  md:   f(17),
+  lg:   f(20),
+  xl:   f(24),
+  '2xl': f(28),
+  '3xl': f(34),
+  '4xl': f(42),
 } as const;
 
 export const fontWeights = {
-  regular: '400' as TextStyle['fontWeight'],
-  medium: '500' as TextStyle['fontWeight'],
-  semibold: '600' as TextStyle['fontWeight'],
-  bold: '700' as TextStyle['fontWeight'],
+  regular:   '400' as TextStyle['fontWeight'],
+  medium:    '500' as TextStyle['fontWeight'],
+  semibold:  '600' as TextStyle['fontWeight'],
+  bold:      '700' as TextStyle['fontWeight'],
   extrabold: '800' as TextStyle['fontWeight'],
 } as const;
 
 export const lineHeights = {
-  tight: 1.2,
-  snug: 1.35,
-  normal: 1.5,
+  tight:   1.2,
+  snug:    1.35,
+  normal:  1.5,
   relaxed: 1.65,
 } as const;
 
