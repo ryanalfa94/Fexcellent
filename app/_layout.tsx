@@ -2,6 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View, ActivityIndicator } from 'react-native';
+import {
+  useFonts,
+  Nunito_400Regular,
+  Nunito_500Medium,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_800ExtraBold,
+} from '@expo-google-fonts/nunito';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getDatabase } from '../src/core/database/db';
@@ -67,9 +75,14 @@ function AppContent() {
           options={{ presentation: 'modal' }}
         />
         <Stack.Screen
+          name="modals/plate-calculator"
+          options={{ presentation: 'modal' }}
+        />
+        <Stack.Screen
           name="onboarding/welcome"
           options={{ animation: 'none' }}
         />
+        <Stack.Screen name="onboarding/privacy" />
         <Stack.Screen name="onboarding/units" />
         <Stack.Screen name="onboarding/profile-setup" />
         <Stack.Screen name="onboarding/goals" />
@@ -83,6 +96,13 @@ function AppContent() {
 export default function RootLayout() {
   const [isReady, setIsReady] = useState(false);
   const loadSettings = useSettingsStore((s) => s.loadSettings);
+  const [fontsLoaded] = useFonts({
+    Nunito_400Regular,
+    Nunito_500Medium,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+  });
 
   useEffect(() => {
     async function init() {
@@ -142,7 +162,7 @@ export default function RootLayout() {
     init();
   }, [loadSettings]);
 
-  if (!isReady) {
+  if (!isReady || !fontsLoaded) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator size="large" />

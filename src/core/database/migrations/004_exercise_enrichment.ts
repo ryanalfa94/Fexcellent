@@ -12,7 +12,12 @@ export function up(db: SQLiteDatabase): void {
   addColumn('secondary_muscles TEXT');
   addColumn('source_id TEXT');
 
-  // Clear seeded (non-custom) exercises so the new 873-exercise library
-  // is seeded fresh on next app launch.
-  db.execSync('DELETE FROM exercises WHERE is_custom = 0');
+  // Clear seeded (non-custom) exercises that aren't referenced by any workout,
+  // so the enriched library is re-seeded on next launch.
+  // Skip exercises that have workout history to avoid foreign key violations.
+  db.execSync(`
+    DELETE FROM exercises
+    WHERE is_custom = 0
+      AND id NOT IN (SELECT DISTINCT exercise_id FROM workout_exercises)
+  `);
 }

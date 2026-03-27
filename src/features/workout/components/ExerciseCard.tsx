@@ -172,9 +172,9 @@ export function ExerciseCard({
             }}
           >
             <Text style={{ color: inSuperset ? '#4ECDC4' : colors.textTertiary, fontSize: 11 }}>⇄</Text>
-            <Text style={{ color: inSuperset ? '#4ECDC4' : colors.textTertiary, fontSize: 9, fontWeight: '700', letterSpacing: 0.3 }}>
-              {inSuperset ? 'SUPER' : 'SS'}
-            </Text>
+            {!inSuperset && (
+              <Text style={{ color: colors.textTertiary, fontSize: 9, fontWeight: '700', letterSpacing: 0.3 }}>SS</Text>
+            )}
           </TouchableOpacity>
         )}
 

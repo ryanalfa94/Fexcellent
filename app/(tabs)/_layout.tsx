@@ -6,7 +6,7 @@ import { useTheme } from '../../src/core/hooks/useTheme';
 
 function TabIcon({ emoji, focused }: { emoji: string; focused: boolean }) {
   return (
-    <Text style={{ fontSize: 22, opacity: focused ? 1 : 0.45 }}>{emoji}</Text>
+    <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.45 }}>{emoji}</Text>
   );
 }
 
@@ -24,13 +24,13 @@ export default function TabLayout() {
           backgroundColor: colors.tabBarBackground,
           borderTopColor: colors.tabBarBorder,
           borderTopWidth: 1,
-          height: 64 + insets.bottom,
-          paddingBottom: 10 + insets.bottom,
-          paddingTop: 6,
+          height: 56 + insets.bottom,
+          paddingBottom: 8 + insets.bottom,
+          paddingTop: 5,
         },
         tabBarLabelStyle: {
           ...typography.labelSmall,
-          fontSize: 11,
+          fontSize: 10,
         },
       }}
     >

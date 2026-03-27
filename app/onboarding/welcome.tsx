@@ -45,7 +45,7 @@ export default function WelcomeScreen() {
 
         <Button
           label="Get Started"
-          onPress={() => router.push('/onboarding/units')}
+          onPress={() => router.push('/onboarding/privacy')}
           variant="primary"
           fullWidth
           size="lg"
